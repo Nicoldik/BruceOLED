@@ -22,6 +22,14 @@ Targets custom hardware based on ESP32-S3 N16R8 with SH1106/SSD1306 OLED, NRF24L
 
 ---
 
+## Schematic
+
+[![BruceOLED Schematic](bruceoled.png)](https://app.cirkitdesigner.com/project/689ed1e8-3816-4ca2-afb0-444d9443286c)
+
+> Full interactive schematic: [cirkitdesigner.com](https://app.cirkitdesigner.com/project/689ed1e8-3816-4ca2-afb0-444d9443286c)
+
+---
+
 ## Target Hardware
 
 | Component | Details |
