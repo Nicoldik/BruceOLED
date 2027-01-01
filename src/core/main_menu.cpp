@@ -113,7 +113,7 @@ void MainMenu::drawGridCell(int item, int centerX, int centerY) {
     mainMenu._visibleItems[item]->drawGridIcon(centerX, centerY);
 }
 
-void drawCompactMainGrid(MenuItemInterface *hovered) { mainMenu.drawCompactGrid(hovered); }
+__attribute__((weak)) void drawCompactMainGrid(MenuItemInterface *hovered) { mainMenu.drawCompactGrid(hovered); }
 #endif
 
 /*********************************************************************

@@ -54,7 +54,9 @@ static std::vector<Option> runChecks() {
         Wire.beginTransmission(a);
         if (Wire.endTransmission() == 0) found.push_back(a);
     }
+#ifndef DISABLE_RFID_MENU
     rows.push_back(resultRow("PN532 NFC", i2cFound(found, 0x24)));
+#endif
 #ifdef HAS_SI5351
     rows.push_back(resultRow("Si5351", i2cFound(found, 0x60, 0x61)));
 #endif
@@ -67,7 +69,9 @@ static std::vector<Option> runChecks() {
 
     // SPI modules: quiet probes, none of them draws on the screen.
     rows.push_back(resultRow("SD card", setupSdCard()));
+#ifndef DISABLE_SUBGHZ_MENU
     rows.push_back(resultRow("CC1101", cc1101Present()));
+#endif
     bool nrf1Ok = false;
     if (nrf_start(NRF_MODE_SPI)) {
         nrf1Ok = NRFradio.isChipConnected();

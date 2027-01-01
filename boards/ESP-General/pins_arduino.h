@@ -82,10 +82,10 @@ static const uint8_t SS   = SPI_SS_PIN;
 //
 // RC522 rides the shared SPI bus (MOSI/SCK/MISO above) and only needs its own
 // chip-select separate from the default SS.
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define RFID2_SS_PIN   21
 // 125 kHz EM4100 reader is a 9600-baud UART module. SERIAL_RX/TX here are the
 // USB-UART debug lines, so point rfid125 at free GPIOs instead:
-#ifndef ESP_GENERAL_SPLIT_SPI
 #define RFID125_RX_PIN 17   // reader DATA/TX  -> ESP RX
 #define RFID125_TX_PIN 42   // ESP TX -> reader (most read-only readers ignore it)
 #endif
@@ -115,7 +115,7 @@ static const uint8_t SS   = SPI_SS_PIN;
 #endif
 
 // ── IR ───────────────────────────────────────────────────────────────────────
-#define RXLED   1   // VS1838B OUT
+#define RXLED   21  // VS1838B OUT (перенесён с GPIO1, освобождаем под ADC батарейки)
 #define TXLED   2   // IR LED TX
 #define LED_ON  HIGH
 #define LED_OFF LOW

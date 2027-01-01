@@ -31,6 +31,7 @@ public:
 
     bool checkTheme() { return hasTheme() && themePath() != ""; }
     String getName() const { return _name; }
+    CompactMenuIcon getCompactIcon() const { return compactIcon(); }
 
 #if defined(UI_COMPACT) && UI_COMPACT
     // One cell of the main menu icon grid. The icon follows the class, not its (renamable) name.

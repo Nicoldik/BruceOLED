@@ -1,10 +1,112 @@
 #include "core/display.h" // drawStatusBar(), requestCompactMenuRedraw()
 #include "core/powerSave.h"
 #include "core/utils.h"
+#include "core/menu_items/compact_icons.h"
+#include "core/main_menu.h"
 #include "ok_button.h"
 #include <Wire.h>
 #include <driver/rtc_io.h>
 #include <interface.h>
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Flipper Zero–style main menu for 128×64 SH1106
+//
+// Layout (3 rows visible, row 1 = selected):
+//   Row 0 (prev):  icon @ x=4, y= 3  label @ x=22, y=13
+//   Row 1 (sel):   icon @ x=4, y=25  label @ x=22, y=35  + selection frame
+//   Row 2 (next):  icon @ x=4, y=47  label @ x=22, y=57
+//   Scrollbar: rightmost 3 px
+//   Icon size: 14 px
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Draw the asymmetric Flipper selection frame around the middle row.
+// Matches elements_frame(canvas, 0, 21, 123, 21) from menu.c exactly.
+static void drawFlipperFrame() {
+    const uint16_t c = bruceConfig.priColor;
+    // top line
+    tft.drawFastHLine(2,  21, 121, c);
+    // left edge
+    tft.drawFastVLine(0,  23,  18, c);
+    // corner dot
+    tft.drawPixel(1, 22, c);
+    // right inner edge
+    tft.drawFastVLine(122, 22, 19, c);
+    // right outer edge
+    tft.drawFastVLine(123, 23, 18, c);
+    // bottom inner line
+    tft.drawFastHLine(1,  42, 122, c);
+    // bottom outer line (shifted 1 px)
+    tft.drawFastHLine(2,  43, 122, c);
+}
+
+// Draw one icon at (x,y) with top-left anchor, size 14.
+static void drawMenuIcon(CompactMenuIcon icon, int x, int y, uint16_t fg, uint16_t bg) {
+    // compact_icons uses center-based coords; offset by half icon size
+    drawCompactMenuIcon(icon, x + 7, y + 7, fg, bg, 14);
+}
+
+// Draw 3-row Flipper menu for the given list of items and current index.
+static void drawFlipperMenu(
+    const std::vector<MenuItemInterface *> &items,
+    int index)
+{
+    if (items.empty()) return;
+
+    const int n   = static_cast<int>(items.size());
+    const uint16_t fg = bruceConfig.priColor;
+    const uint16_t bg = bruceConfig.bgColor;
+
+    tft.fillRect(0, 0, tftWidth, tftHeight, bg);
+
+    // Row positions: icon y, label baseline y
+    struct Row { int iy; int ty; bool selected; };
+    const Row rows[3] = {
+        {  3, 13, false },  // prev
+        { 25, 35, true  },  // selected
+        { 47, 57, false },  // next
+    };
+
+    for (int slot = 0; slot < 3; ++slot) {
+        // prev = index-1, selected = index, next = index+1 (wrap)
+        int itemIdx = ((index - 1 + slot) % n + n) % n;
+        MenuItemInterface *item = items[itemIdx];
+        const Row &r = rows[slot];
+
+        // icon
+        drawMenuIcon(item->getCompactIcon(), 4, r.iy, fg, bg);
+
+        // label — truncate to fit (128 - 22 - 3 scrollbar = 103 px / 6px per char ≈ 17 chars)
+        tft.setTextSize(1);
+        tft.setTextColor(fg, bg);
+        tft.setTextDatum(TL_DATUM);
+        String name = item->getName();
+        if (name.length() > 17) name = name.substring(0, 17);
+        tft.drawString(name, 22, r.ty - 7, 1);
+    }
+
+    // Selection frame around middle row
+    drawFlipperFrame();
+
+    // Scrollbar (3 px wide, right edge)
+    // Dot line
+    for (int y = 0; y < tftHeight; y += 2)
+        tft.drawPixel(126, y, fg);
+    // Position indicator: 3 px wide block, height proportional
+    const int barH = max(4, tftHeight / n);
+    const int barY = (tftHeight - barH) * index / max(1, n - 1);
+    tft.fillRect(125, barY, 3, barH, fg);
+}
+
+// Override the global drawCompactMainGrid — only this board links this file,
+// so the weak symbol in main_menu.cpp is replaced without touching shared code.
+void drawCompactMainGrid(MenuItemInterface *hovered) {
+    const auto &items = mainMenu.visibleItems();
+    int index = 0;
+    for (int i = 0; i < static_cast<int>(items.size()); ++i) {
+        if (items[i] == hovered) { index = i; break; }
+    }
+    drawFlipperMenu(items, index);
+}
 
 /***************************************************************************************
 ** Function name: _setup_gpio()
@@ -56,9 +158,28 @@ void _setup_gpio() {
 
 /***************************************************************************************
 ** Function name: getBattery()
-** Description:   No battery present, always return 0
+** Description:   Читает напряжение батарейки через делитель 10кОм/10кОм на GPIO1.
+**                Делитель даёт Vadc = Vbat / 2. ESP32-S3 ADC: 0–3.3В → 0–4095.
+**                Li-ion: 4.2В = 100%, 3.0В = 0%.
 ***************************************************************************************/
-int getBattery() { return 0; }
+int getBattery() {
+    // Усредняем 8 замеров для стабильности
+    long sum = 0;
+    for (int i = 0; i < 8; i++) sum += analogRead(1);
+    const int raw = sum / 8;
+
+    // raw → напряжение на пине (мВ): 3300мВ / 4095
+    const int vpin_mv = (raw * 3300) / 4095;
+
+    // Восстанавливаем реальное напряжение батарейки (делитель x2)
+    const int vbat_mv = vpin_mv * 2;
+
+    // Li-ion: 4200мВ = 100%, 3000мВ = 0%
+    int pct = (vbat_mv - 3000) * 100 / (4200 - 3000);
+    if (pct > 100) pct = 100;
+    if (pct < 0)   pct = 0;
+    return pct;
+}
 
 /***************************************************************************************
 ** Function name: isCharging()
@@ -108,8 +229,10 @@ void InputHandler(void) {
 
     AnyKeyPress = true;
 
-    if (_up)  { UpPress = true;   PrevPagePress = true; }
-    if (_dn)  { DownPress = true; NextPagePress = true; }
+    // UP/DOWN → PrevPress/NextPress (движение по одному пункту в Flipper-списке и в подменю).
+    // UpPress/DownPress оставляем только для PrevPagePress/NextPagePress (листание страниц).
+    if (_up)  { PrevPress = true; PrevPagePress = true; }
+    if (_dn)  { NextPress = true; NextPagePress = true; }
     if (_l)   { PrevPress = true; }
     if (_r)   { NextPress = true; }
     if (_esc) { EscPress  = true; }

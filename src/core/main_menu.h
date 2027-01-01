@@ -54,6 +54,7 @@ public:
     void hideAppsMenu();
 #if defined(UI_COMPACT) && UI_COMPACT
     void drawCompactGrid(MenuItemInterface *hovered);
+    const std::vector<MenuItemInterface *> &visibleItems() const { return _visibleItems; }
 #endif
 
 private:
