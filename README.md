@@ -1,5 +1,7 @@
 # BruceOLED
 
+> ⚠️ **Legal Notice:** This firmware includes radio frequency tools (Wi-Fi, BLE, NRF24, IR). Use of these features is only permitted on networks and devices you own or have explicit authorization to test. Unauthorized use may violate local laws. The authors take no responsibility for misuse.
+
 A fork of [BruceButBetter](https://github.com/Yoursel71/BruceButBetter) optimized for DIY ESP32-S3 builds with monochrome 128×64 OLED displays and a Flipper Zero–style UI.
 
 Targets custom hardware based on ESP32-S3 N16R8 with SH1106/SSD1306 OLED, NRF24L01, IR, BLE and Wi-Fi modules.
