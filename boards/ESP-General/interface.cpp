@@ -18,8 +18,10 @@ void _setup_gpio() {
     Wire.setClock(400000);
 
     // Hold SPI chip-select pins high to avoid bus contention
+#ifdef USE_CC1101_VIA_SPI
     pinMode(CC1101_SS_PIN, OUTPUT);
     digitalWrite(CC1101_SS_PIN, HIGH);
+#endif
     pinMode(NRF24_SS_PIN, OUTPUT);
     digitalWrite(NRF24_SS_PIN, HIGH);
 #ifdef NRF24_2_SS_PIN
@@ -46,8 +48,9 @@ void _setup_gpio() {
     pinMode(R_BTN,   INPUT_PULLUP);
     pinMode(ESC_BTN, INPUT_PULLUP);
 
-    // Mark CC1101 as the default RF module
+#ifdef USE_CC1101_VIA_SPI
     bruceConfigPins.rfModule = CC1101_SPI_MODULE;
+#endif
     bruceConfigPins.irRx     = RXLED;
 }
 
@@ -114,9 +117,7 @@ void InputHandler(void) {
 
 /***************************************************************************************
 ** Function name: powerOff()
-** Description:   Deep sleep, wake up with the UP button (GPIO15).
-**                On the ESP32-S3 only RTC GPIOs 0-21 can wake the chip, so OK (GPIO40)
-**                cannot be used as the wake-up button.
+** Description:   Deep sleep, wake up with the UP button (RTC GPIO).
 ***************************************************************************************/
 void powerOff() {
     const gpio_num_t wakePin = static_cast<gpio_num_t>(UP_BTN);
@@ -125,7 +126,7 @@ void powerOff() {
     // Going to sleep with UP held would wake the chip again immediately.
     while (digitalRead(UP_BTN) == BTN_ACT) delay(10);
     if (esp_sleep_enable_ext0_wakeup(wakePin, 0) != ESP_OK) {
-        Serial.println("powerOff: UP (GPIO15) cannot be set as wake-up pin");
+        Serial.printf("powerOff: UP (GPIO%d) cannot be set as wake-up pin\n", UP_BTN);
         requestCompactMenuRedraw();
         return;
     }

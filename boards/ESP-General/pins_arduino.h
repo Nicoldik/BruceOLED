@@ -15,9 +15,11 @@ static const uint8_t RX = 44;
 #define SERIAL_TX 43
 #define SERIAL_RX 44
 
-// ── I2C  (SDA=8, SCL=18)  -> OLED SSD1106G + PN532 + Si5351 ─────────────────
+// Shared I2C: OLED, PN532 and Si5351
 #define GROVE_SDA 8
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define GROVE_SCL 18
+#endif
 
 // Si5351 clock generator (I2C addr 0x60, same bus)
 #define HAS_SI5351 1
@@ -26,10 +28,12 @@ static const uint8_t SDA = GROVE_SDA;
 static const uint8_t SCL = GROVE_SCL;
 
 // ── SPI bus (shared) ──────────────────────────────────────────────────────────
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define SPI_MOSI_PIN 11
 #define SPI_SCK_PIN  12
 #define SPI_MISO_PIN 13
 #define SPI_SS_PIN   10   // CC1101 CS (default SS)
+#endif
 static const uint8_t MOSI = SPI_MOSI_PIN;
 static const uint8_t MISO = SPI_MISO_PIN;
 static const uint8_t SCK  = SPI_SCK_PIN;
@@ -39,11 +43,13 @@ static const uint8_t SS   = SPI_SS_PIN;
 // #ifndef keeps a single definition, so the compiler no longer warns "redefined".
 
 // ── CC1101 ───────────────────────────────────────────────────────────────────
+#ifndef ESP_GENERAL_SPLIT_SPI
 #ifndef USE_CC1101_VIA_SPI
 #define USE_CC1101_VIA_SPI
 #endif
 #define CC1101_GDO0_PIN  9
 #define CC1101_SS_PIN    10
+#endif
 #ifndef CC1101_MOSI_PIN
 #define CC1101_MOSI_PIN  SPI_MOSI_PIN
 #endif
@@ -55,7 +61,9 @@ static const uint8_t SS   = SPI_SS_PIN;
 #endif
 
 // ── MicroSD ──────────────────────────────────────────────────────────────────
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define SDCARD_CS    14
+#endif
 #ifndef SDCARD_MOSI
 #define SDCARD_MOSI  SPI_MOSI_PIN
 #endif
@@ -73,19 +81,23 @@ static const uint8_t SS   = SPI_SS_PIN;
 // to use it instead.
 //
 // RC522 rides the shared SPI bus (MOSI/SCK/MISO above) and only needs its own
-// chip-select. GPIO10 is already the CC1101 CS, so give the RC522 a dedicated one:
+// chip-select separate from the default SS.
 #define RFID2_SS_PIN   21
 // 125 kHz EM4100 reader is a 9600-baud UART module. SERIAL_RX/TX here are the
 // USB-UART debug lines, so point rfid125 at free GPIOs instead:
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define RFID125_RX_PIN 17   // reader DATA/TX  -> ESP RX
 #define RFID125_TX_PIN 42   // ESP TX -> reader (most read-only readers ignore it)
+#endif
 
 // ── NRF24L01 #1 ──────────────────────────────────────────────────────────────
 #ifndef USE_NRF24_VIA_SPI
 #define USE_NRF24_VIA_SPI
 #endif
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define NRF24_CE_PIN   4
 #define NRF24_SS_PIN   5
+#endif
 #ifndef NRF24_MOSI_PIN
 #define NRF24_MOSI_PIN SPI_MOSI_PIN
 #endif
@@ -97,8 +109,10 @@ static const uint8_t SS   = SPI_SS_PIN;
 #endif
 
 // ── NRF24L01 #2 (MouseJack inject - not yet used) ───────────────────────────
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define NRF24_2_CE_PIN   6
 #define NRF24_2_SS_PIN   7
+#endif
 
 // ── IR ───────────────────────────────────────────────────────────────────────
 #define RXLED   1   // VS1838B OUT
@@ -119,12 +133,14 @@ static const uint8_t SS   = SPI_SS_PIN;
 // ── Buttons (active-LOW, wired to GND, internal pull-up) ────────────────────
 #define HAS_5_BUTTONS
 #define BTN_ALIAS "\"OK\""
+#ifndef ESP_GENERAL_SPLIT_SPI
 #define SEL_BTN  40   // OK / SEL
 #define UP_BTN   15   // UP
 #define DW_BTN   16   // DOWN
 #define L_BTN    38   // LEFT  (PrevPress)
 #define R_BTN    39   // RIGHT (NextPress)
 #define ESC_BTN  41   // BACK / ESC
+#endif
 #define BTN_ACT  LOW
 
 // ── OLED SSD1106G / SH1106 (1.3", 128×64, I2C) ───────────────────────────────
@@ -160,7 +176,5 @@ static const uint8_t SS   = SPI_SS_PIN;
 // GPIO 45-46 : Strapping
 //
 // Note: the ESP32-S3 has GPIO 0-21 and 26-48 only — GPIO 22-25 do NOT exist.
-// Free GPIOs on this board: 17, 21, 42, 48. The optional RFID add-ons above
-// claim 17/21/42, leaving GPIO 48 spare.
 
 #endif /* Pins_Arduino_h */
